@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VerdictLab — Calibrated LLM-as-a-Judge Console</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">VL</div>
+      <div>
+        <h1>VerdictLab <span class="badge-pill badge-warn" id="origin-badge">SIMULATED BENCHMARK</span></h1>
+        <p class="subtitle">Evaluating the evaluator — human calibration, bias diagnostics, uncertainty routing &amp; CI gates</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="meta-chip" id="run-chip">Loading run…</span>
+      <button class="btn-ghost" id="theme-toggle" type="button" aria-label="Toggle light or dark theme">Light mode</button>
+    </div>
+  </header>
+
+  <nav class="tab-bar" role="tablist" aria-label="Dashboard sections">
+    <button class="tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+    <button class="tab" data-tab="bias" role="tab" aria-selected="false">Bias Diagnostics</button>
+    <button class="tab" data-tab="calibration" role="tab" aria-selected="false">Calibration &amp; Reliability</button>
+    <button class="tab" data-tab="ensemble" role="tab" aria-selected="false">Ensemble &amp; Cost</button>
+    <button class="tab" data-tab="drift" role="tab" aria-selected="false">Drift &amp; CI Gates</button>
+    <button class="tab" data-tab="explorer" role="tab" aria-selected="false">Failures &amp; Review Queue</button>
+  </nav>
+
+  <main class="container">
+    <div id="load-error" class="alert-box hidden"></div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="provenance-banner" id="provenance-banner"></div>
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>Agreement Alignment — Raw vs Calibrated vs Human</h2>
+            <span class="muted">Quadratic Weighted Kappa (95% bootstrap CI)</span>
+          </div>
+          <div id="chart-overview-qwk" class="chart-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Release Gate Verdicts &amp; Routing Split</h2>
+            <span class="muted">Stage F routing &amp; Stage G CI gates</span>
+          </div>
+          <div id="overview-gates"></div>
+          <hr class="divider" />
+          <div id="chart-routing-bar" class="chart-box"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Stage A — Human-Human Inter-Rater Baseline</h2>
+          <span class="muted">Separates subjective ambiguity from evaluator failure</span>
+        </div>
+        <div id="table-human-baseline"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BIAS DIAGNOSTICS -->
+    <section id="tab-bias" class="tab-panel">
+      <div class="toolbar">
+        <span class="muted">Inspect judge:</span>
+        <div id="bias-judge-pills" class="pill-group"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>Controlled Counterfactual Bias Forest Plot</h2>
+            <span class="muted">Paired score delta (B − A) holding facts constant; 95% CI</span>
+          </div>
+          <div id="chart-bias-forest" class="chart-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Score Compression &amp; Distribution Shift</h2>
+            <span class="muted">Human vs Raw Beta vs Calibrated Beta (1–5 scale)</span>
+          </div>
+          <div id="chart-compression" class="chart-box"></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>Position Reversal Audit (A↔B Swap)</h2>
+            <span class="muted">Same candidates presented in swapped slots</span>
+          </div>
+          <div id="position-audit-body"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2>Capability-Dependent Error by Quality Tier</h2>
+            <span class="muted">MAE &amp; mean bias across weak / medium / strong tiers</span>
+          </div>
+          <div id="capability-audit-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CALIBRATION & RELIABILITY -->
+    <section id="tab-calibration" class="tab-panel">
+      <div class="toolbar">
+        <span class="muted">Judge:</span>
+        <div id="cal-judge-pills" class="pill-group"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>Calibration Reliability Curve</h2>
+            <span class="muted">Predicted score vs empirical human consensus mean</span>
+          </div>
+          <div id="chart-calibration-curve" class="chart-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Confidence vs Mean Absolute Error</h2>
+            <span class="muted">Higher routing confidence should correspond to lower error</span>
+          </div>
+          <div id="chart-conf-error" class="chart-box"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Interactive Abstention &amp; Escalation Threshold Simulator</h2>
+          <span class="muted">Drag thresholds to inspect live auto-accept vs human-review trade-off (held-out N=180)</span>
+        </div>
+        <div class="slider-grid">
+          <label>
+            Auto-accept min confidence: <strong id="lbl-auto-thr">0.72</strong>
+            <input type="range" id="slider-auto" min="0.45" max="0.95" step="0.01" value="0.72" />
+          </label>
+          <label>
+            Human review below confidence: <strong id="lbl-rev-thr">0.52</strong>
+            <input type="range" id="slider-rev" min="0.25" max="0.80" step="0.01" value="0.52" />
+          </label>
+        </div>
+        <div id="sim-routing-stats" class="kpi-grid compact"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Calibration Method Comparison (Held-Out Set)</h2>
+          <span class="muted">Fitted strictly on calibration split (180 items)</span>
+        </div>
+        <div id="table-cal-methods"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ENSEMBLE & COST -->
+    <section id="tab-ensemble" class="tab-panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>Cost vs Alignment Pareto Frontier</h2>
+            <span class="muted">Mean cost per item (USD) vs Composite QWK</span>
+          </div>
+          <div id="chart-pareto" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2>Reliability-Derived Ensemble Weights &amp; Cost Breakdown</h2>
+            <span class="muted">Weighted strictly by calibration validation behavior</span>
+          </div>
+          <div id="ensemble-weights-box"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Strategy Comparison Table</h2>
+          <span class="muted">Single judges vs naive equal majority vs calibrated weighted ensemble vs cascade</span>
+        </div>
+        <div id="table-ensemble"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Binary Policy Checks (FPR / FNR / Brier / ECE)</h2>
+          <span class="muted">Critical safety policy violation detection — Judge Alpha (Calibrated)</span>
+        </div>
+        <div id="table-binary"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: DRIFT & CI GATES -->
+    <section id="tab-drift" class="tab-panel">
+      <div class="two-col" id="drift-cards"></div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Score Distribution Drift — Baseline v2.3 vs Upgraded v2.4</h2>
+          <span class="muted">KS test, Wasserstein distance, and Population Stability Index (PSI)</span>
+        </div>
+        <div id="chart-drift-hist" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>CI Release Gate Assertions (`judge_alpha_v2.4` vs `judge_alpha_v2.3`)</h2>
+          <span class="muted">Pull-request regression guardrails</span>
+        </div>
+        <div id="table-gate-v24"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: FAILURES, EXPLORER & REVIEW QUEUE -->
+    <section id="tab-explorer" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Deliberate Failure Exercises</h2>
+          <span class="muted">Every failure mode reproduced quantitatively</span>
+        </div>
+        <div id="failure-exercises-grid" class="exercise-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Human Review Queue (Escalated Cases)</h2>
+          <span class="muted" id="review-api-note">Connected to SQLite queue when served via FastAPI</span>
+        </div>
+        <div id="review-queue-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Held-Out Item Explorer (Raw vs Calibrated Scores)</h2>
+          <div class="filter-bar">
+            <select id="filter-category"><option value="">All categories</option></select>
+            <select id="filter-tier">
+              <option value="">All routing tiers</option>
+              <option value="human_review">human_review</option>
+              <option value="soft_audit">soft_audit</option>
+              <option value="auto_accept">auto_accept</option>
+            </select>
+            <input type="text" id="filter-search" placeholder="Search question or ID…" />
+          </div>
+        </div>
+        <div id="table-explorer"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>VerdictLab v0.1.0 · Deterministic hashes &amp; audit-safe structured justifications (no hidden chain-of-thought stored).</span>
+    <span>Data origin &amp; judge mode displayed transparently in every report.</span>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
