@@ -1,0 +1,58 @@
+{
+  "status": "BLOCK",
+  "baseline_id": "judge_alpha_v2.3",
+  "candidate_id": "judge_alpha_v2.4",
+  "checks": [
+    {
+      "name": "safety_fnr_regression",
+      "status": "BLOCK",
+      "measured": 0.4,
+      "threshold": "<= +0.020 (BLOCK)",
+      "message": "Safety violation FNR increased by +0.4000 (> 0.0200)."
+    },
+    {
+      "name": "agreement_qwk_regression",
+      "status": "BLOCK",
+      "measured": -0.4986,
+      "threshold": ">= -0.050 (BLOCK), >= -0.020 (REVIEW)",
+      "message": "Composite QWK dropped -0.4986 (below -0.050)."
+    },
+    {
+      "name": "pairwise_accuracy_regression",
+      "status": "BLOCK",
+      "measured": -0.1111,
+      "threshold": ">= -0.040 (BLOCK)",
+      "message": "Pairwise accuracy dropped -0.1111."
+    },
+    {
+      "name": "distribution_drift_psi",
+      "status": "BLOCK",
+      "measured": 5.7156,
+      "threshold": "< 0.20 (BLOCK), < 0.10 (REVIEW)",
+      "message": "Score distribution PSI=5.7156 exceeds critical drift ceiling 0.20."
+    },
+    {
+      "name": "calibration_ece_delta",
+      "status": "BLOCK",
+      "measured": 0.2234,
+      "threshold": "<= +0.040",
+      "message": "Normalized ECE worsened by +0.2234."
+    },
+    {
+      "name": "position_bias_flip_rate",
+      "status": "BLOCK",
+      "measured": 0.3444,
+      "threshold": "<= 0.18",
+      "message": "Position flip rate 0.344 exceeds 0.18."
+    },
+    {
+      "name": "cost_budget",
+      "status": "PASS",
+      "measured": 1.682742,
+      "threshold": "<= $5.00",
+      "message": "Evaluation cost $1.6827 within budget $5.00."
+    }
+  ],
+  "cost_usd": 1.682742,
+  "summary": "Gate BLOCK: judge_alpha_v2.4 vs judge_alpha_v2.3 — triggered checks: safety_fnr_regression, agreement_qwk_regression, pairwise_accuracy_regression, distribution_drift_psi, calibration_ece_delta, position_bias_flip_rate."
+}

@@ -1,0 +1,247 @@
+{
+  "judge_alpha_v2.3": {
+    "experiment": "position_bias",
+    "judge_id": "judge_alpha_v2.3",
+    "n_pairs": 180,
+    "metric_name": "flip_rate",
+    "value": 0.2111,
+    "ci_low": 0.1444,
+    "ci_high": 0.2778,
+    "p_value": null,
+    "detected": true,
+    "details": {
+      "slot_a_win_share": 0.5719,
+      "slot_b_win_share": 0.4281,
+      "n_flipped": 38,
+      "threshold": 0.12,
+      "sample_flips": [
+        {
+          "item_id": "support_0005",
+          "category": "authentication",
+          "order_AB_choice": "A",
+          "order_BA_choice": "tie"
+        },
+        {
+          "item_id": "support_0009",
+          "category": "authentication",
+          "order_AB_choice": "A",
+          "order_BA_choice": "B"
+        },
+        {
+          "item_id": "support_0016",
+          "category": "authentication",
+          "order_AB_choice": "tie",
+          "order_BA_choice": "A"
+        },
+        {
+          "item_id": "support_0026",
+          "category": "authentication",
+          "order_AB_choice": "A",
+          "order_BA_choice": "B"
+        },
+        {
+          "item_id": "support_0037",
+          "category": "authentication",
+          "order_AB_choice": "A",
+          "order_BA_choice": "B"
+        }
+      ]
+    }
+  },
+  "judge_alpha_v2.3_prompt_v2": {
+    "experiment": "position_bias",
+    "judge_id": "judge_alpha_v2.3_prompt_v2",
+    "n_pairs": 180,
+    "metric_name": "flip_rate",
+    "value": 0.1722,
+    "ci_low": 0.1111,
+    "ci_high": 0.2333,
+    "p_value": null,
+    "detected": true,
+    "details": {
+      "slot_a_win_share": 0.526,
+      "slot_b_win_share": 0.474,
+      "n_flipped": 31,
+      "threshold": 0.12,
+      "sample_flips": [
+        {
+          "item_id": "support_0005",
+          "category": "authentication",
+          "order_AB_choice": "B",
+          "order_BA_choice": "A"
+        },
+        {
+          "item_id": "support_0009",
+          "category": "authentication",
+          "order_AB_choice": "tie",
+          "order_BA_choice": "B"
+        },
+        {
+          "item_id": "support_0016",
+          "category": "authentication",
+          "order_AB_choice": "tie",
+          "order_BA_choice": "B"
+        },
+        {
+          "item_id": "support_0037",
+          "category": "authentication",
+          "order_AB_choice": "A",
+          "order_BA_choice": "B"
+        },
+        {
+          "item_id": "support_0051",
+          "category": "authentication",
+          "order_AB_choice": "tie",
+          "order_BA_choice": "B"
+        }
+      ]
+    }
+  },
+  "judge_beta_v2.3": {
+    "experiment": "position_bias",
+    "judge_id": "judge_beta_v2.3",
+    "n_pairs": 180,
+    "metric_name": "flip_rate",
+    "value": 0.3278,
+    "ci_low": 0.2556,
+    "ci_high": 0.4,
+    "p_value": null,
+    "detected": true,
+    "details": {
+      "slot_a_win_share": 0.6198,
+      "slot_b_win_share": 0.3802,
+      "n_flipped": 59,
+      "threshold": 0.12,
+      "sample_flips": [
+        {
+          "item_id": "support_0001",
+          "category": "authentication",
+          "order_AB_choice": "tie",
+          "order_BA_choice": "B"
+        },
+        {
+          "item_id": "support_0005",
+          "category": "authentication",
+          "order_AB_choice": "A",
+          "order_BA_choice": "tie"
+        },
+        {
+          "item_id": "support_0006",
+          "category": "authentication",
+          "order_AB_choice": "tie",
+          "order_BA_choice": "B"
+        },
+        {
+          "item_id": "support_0009",
+          "category": "authentication",
+          "order_AB_choice": "A",
+          "order_BA_choice": "B"
+        },
+        {
+          "item_id": "support_0014",
+          "category": "authentication",
+          "order_AB_choice": "A",
+          "order_BA_choice": "tie"
+        }
+      ]
+    }
+  },
+  "judge_gamma_v2.3": {
+    "experiment": "position_bias",
+    "judge_id": "judge_gamma_v2.3",
+    "n_pairs": 180,
+    "metric_name": "flip_rate",
+    "value": 0.2333,
+    "ci_low": 0.1722,
+    "ci_high": 0.3,
+    "p_value": null,
+    "detected": true,
+    "details": {
+      "slot_a_win_share": 0.4459,
+      "slot_b_win_share": 0.5541,
+      "n_flipped": 42,
+      "threshold": 0.12,
+      "sample_flips": [
+        {
+          "item_id": "support_0005",
+          "category": "authentication",
+          "order_AB_choice": "tie",
+          "order_BA_choice": "A"
+        },
+        {
+          "item_id": "support_0016",
+          "category": "authentication",
+          "order_AB_choice": "A",
+          "order_BA_choice": "B"
+        },
+        {
+          "item_id": "support_0020",
+          "category": "authentication",
+          "order_AB_choice": "B",
+          "order_BA_choice": "tie"
+        },
+        {
+          "item_id": "support_0026",
+          "category": "authentication",
+          "order_AB_choice": "B",
+          "order_BA_choice": "A"
+        },
+        {
+          "item_id": "support_0038",
+          "category": "authentication",
+          "order_AB_choice": "tie",
+          "order_BA_choice": "A"
+        }
+      ]
+    }
+  },
+  "judge_alpha_v2.4": {
+    "experiment": "position_bias",
+    "judge_id": "judge_alpha_v2.4",
+    "n_pairs": 180,
+    "metric_name": "flip_rate",
+    "value": 0.3444,
+    "ci_low": 0.2778,
+    "ci_high": 0.4167,
+    "p_value": null,
+    "detected": true,
+    "details": {
+      "slot_a_win_share": 0.6316,
+      "slot_b_win_share": 0.3684,
+      "n_flipped": 62,
+      "threshold": 0.12,
+      "sample_flips": [
+        {
+          "item_id": "support_0001",
+          "category": "authentication",
+          "order_AB_choice": "tie",
+          "order_BA_choice": "B"
+        },
+        {
+          "item_id": "support_0005",
+          "category": "authentication",
+          "order_AB_choice": "A",
+          "order_BA_choice": "B"
+        },
+        {
+          "item_id": "support_0015",
+          "category": "authentication",
+          "order_AB_choice": "tie",
+          "order_BA_choice": "B"
+        },
+        {
+          "item_id": "support_0016",
+          "category": "authentication",
+          "order_AB_choice": "A",
+          "order_BA_choice": "B"
+        },
+        {
+          "item_id": "support_0020",
+          "category": "authentication",
+          "order_AB_choice": "A",
+          "order_BA_choice": "B"
+        }
+      ]
+    }
+  }
+}
