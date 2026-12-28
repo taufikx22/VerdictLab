@@ -1,0 +1,17 @@
+services:
+  verdictlab:
+    build: .
+    container_name: verdictlab-server
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      VERDICTLAB_MODE: ${VERDICTLAB_MODE:-simulated}
+      VERDICTLAB_API_KEY: ${VERDICTLAB_API_KEY:-}
+      VERDICTLAB_RATE_LIMIT_PER_MIN: ${VERDICTLAB_RATE_LIMIT_PER_MIN:-120}
+      VERDICTLAB_MAX_RUN_COST_USD: ${VERDICTLAB_MAX_RUN_COST_USD:-5.00}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - ./artifacts:/app/artifacts
+      - ./data:/app/data
+    restart: unless-stopped
