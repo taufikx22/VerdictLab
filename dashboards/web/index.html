@@ -138,7 +138,7 @@
       <div class="card">
         <div class="card-head">
           <h2>Interactive Abstention &amp; Escalation Threshold Simulator</h2>
-          <span class="muted">Drag thresholds to inspect live auto-accept vs human-review trade-off (held-out N=180)</span>
+          <span class="muted">Drag thresholds to inspect live auto-accept vs human-review trade-off (<span id="sim-n-label">held-out</span>)</span>
         </div>
         <div class="slider-grid">
           <label>
@@ -239,14 +239,14 @@
         <div class="card-head">
           <h2>Held-Out Item Explorer (Raw vs Calibrated Scores)</h2>
           <div class="filter-bar">
-            <select id="filter-category"><option value="">All categories</option></select>
-            <select id="filter-tier">
+            <select id="filter-category" aria-label="Filter by category"><option value="">All categories</option></select>
+            <select id="filter-tier" aria-label="Filter by routing tier">
               <option value="">All routing tiers</option>
               <option value="human_review">human_review</option>
               <option value="soft_audit">soft_audit</option>
               <option value="auto_accept">auto_accept</option>
             </select>
-            <input type="text" id="filter-search" placeholder="Search question or ID…" />
+            <input type="text" id="filter-search" aria-label="Search question or ID" placeholder="Search question or ID…" />
           </div>
         </div>
         <div id="table-explorer"></div>

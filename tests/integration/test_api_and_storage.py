@@ -79,6 +79,24 @@ def test_api_endpoints_auth_and_review_workflow(tmp_path: Path, sample_item: Eva
         assert upd.json()["status"] == "approved"
         assert upd.json()["reviewer_id"] == "qa_lead"
 
+    # Unknown rubric -> 404, invalid target -> 422
+    assert (
+        client.post(
+            "/evaluate",
+            headers=headers,
+            json={"item": sample_item.model_dump(mode="json"), "judge_id": "judge_alpha_v2.3", "rubric_version": "missing_v9"},
+        ).status_code
+        == 404
+    )
+    assert (
+        client.post(
+            "/evaluate",
+            headers=headers,
+            json={"item": sample_item.model_dump(mode="json"), "judge_id": "judge_alpha_v2.3", "target": "C"},
+        ).status_code
+        == 422
+    )
+
     # Dashboard data & HTML index served cleanly
     assert client.get("/dashboard-data").status_code == 200
     assert "VerdictLab" in client.get("/").text

@@ -56,3 +56,22 @@ def test_end_to_end_pipeline_detects_biases_and_blocks_drifted_judge(tmp_path: P
     # Drifted v2.4 triggers DRIFT DETECTED and CI Gate BLOCK
     assert payload["stage_g_drift_v24_vs_v23"]["drift_detected"] is True
     assert payload["ci_gate_v24"]["status"] == GateStatus.BLOCK.value
+
+
+@pytest.mark.regression
+def test_load_dataset_bundle_verifies_ood_hash(tmp_path: Path) -> None:
+    import json
+    from verdictlab.datasets import load_dataset_bundle
+
+    data_dir = tmp_path / "data"
+    bundle = generate_benchmark_dataset(seed=13, items_per_category=4, ood_count=4)
+    save_dataset_bundle(data_dir, bundle)
+    assert load_dataset_bundle(data_dir).manifest.ood_set_hash == bundle.manifest.ood_set_hash
+
+    # Corrupt ood_set_hash in manifest and confirm loader rejects it
+    manifest_path = data_dir / "raw" / "manifest.json"
+    m = json.loads(manifest_path.read_text(encoding="utf-8"))
+    m["ood_set_hash"] = "0000000000000000"
+    manifest_path.write_text(json.dumps(m), encoding="utf-8")
+    with pytest.raises(ValueError, match="OOD set hash mismatch"):
+        load_dataset_bundle(data_dir)

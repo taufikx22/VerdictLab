@@ -16,7 +16,9 @@ from verdictlab.orchestrator import EvalOrchestrator
 
 def main() -> None:
     bundle = load_dataset_bundle(ROOT / "data")
-    payload = EvalOrchestrator(Settings(data_dir=ROOT / "data")).run_full_pipeline(bundle)
+    payload = EvalOrchestrator(Settings(data_dir=ROOT / "data")).run_full_pipeline(
+        bundle, save_artifacts=False
+    )
     out = ROOT / "artifacts" / "exp_multi_judge.json"
     data = {
         "weights": payload["stage_f_ensemble_weights"],

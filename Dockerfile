@@ -16,7 +16,12 @@ COPY dashboards ./dashboards
 COPY data ./data
 
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir .
+    pip install --no-cache-dir . && \
+    useradd --create-home --shell /usr/sbin/nologin verdictlab && \
+    mkdir -p /app/artifacts/cache && \
+    chown -R verdictlab:verdictlab /app/artifacts /app/data
+
+USER verdictlab
 
 EXPOSE 8000
 

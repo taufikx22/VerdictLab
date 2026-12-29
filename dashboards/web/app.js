@@ -55,12 +55,12 @@
       });
       svg += `<text x="${(padL + idx * gw + gw / 2).toFixed(1)}" y="${H - 22}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="var(--mono)">${esc(lbl)}</text>`;
     });
-    // Legend
+    // Legend (width-aware spacing so multi-word names never overlap)
     let lx = padL;
     series.forEach((s) => {
       svg += `<rect x="${lx}" y="6" width="10" height="10" rx="2" fill="${s.color}"/>`;
       svg += `<text x="${lx + 14}" y="15" font-size="11" fill="var(--text)">${esc(s.name)}</text>`;
-      lx += s.name.length * 6.8 + 34;
+      lx += Math.max(s.name.length * 7.2 + 32, 76);
     });
     svg += `</svg>`;
     container.innerHTML = svg;
@@ -324,13 +324,26 @@
     updateThresholdSimulator();
   }
 
-  function updateThresholdSimulator() {
-    const autoThr = parseFloat(document.getElementById("slider-auto").value);
-    const revThr = Math.min(parseFloat(document.getElementById("slider-rev").value), autoThr - 0.01);
+  function updateThresholdSimulator(ev) {
+    const autoEl = document.getElementById("slider-auto");
+    const revEl = document.getElementById("slider-rev");
+    let autoThr = parseFloat(autoEl.value);
+    let revThr = parseFloat(revEl.value);
+    if (revThr >= autoThr) {
+      if (ev && ev.target === autoEl) {
+        revThr = Math.max(parseFloat(revEl.min), Number((autoThr - 0.01).toFixed(2)));
+        revEl.value = revThr.toFixed(2);
+      } else {
+        autoThr = Math.min(parseFloat(autoEl.max), Number((revThr + 0.01).toFixed(2)));
+        autoEl.value = autoThr.toFixed(2);
+      }
+    }
     document.getElementById("lbl-auto-thr").textContent = autoThr.toFixed(2);
     document.getElementById("lbl-rev-thr").textContent = revThr.toFixed(2);
 
     const items = state.data.explorer_items;
+    const nLabel = document.getElementById("sim-n-label");
+    if (nLabel) nLabel.textContent = `held-out N=${items.length}`;
     let auto = [], soft = [], rev = [];
     items.forEach((it) => {
       if (it.human_policy_violation || it.confidence < revThr || it.disagreement_std >= 0.85) rev.push(it);
@@ -459,6 +472,11 @@
       return true;
     }).slice(0, 60);
 
+    if (!filtered.length) {
+      document.getElementById("table-explorer").innerHTML =
+        `<p class="muted" style="margin-top:0">No items match the current filters.</p>`;
+      return;
+    }
     const rows = filtered
       .map(
         (it) =>
@@ -498,17 +516,27 @@
       box.innerHTML = `<table><thead><tr><th>Item</th><th>Category</th><th>Priority</th><th>Status</th><th class="num">Conf</th><th>Reasons</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table>`;
       box.querySelectorAll("button[data-id]").forEach((btn) => {
         btn.onclick = async () => {
-          await fetch("/review", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              review_id: btn.dataset.id,
-              status: btn.dataset.act,
-              reviewer_id: "dashboard_reviewer",
-              reviewer_notes: `Resolved as ${btn.dataset.act} from VerdictLab dashboard.`,
-            }),
-          });
-          renderReviewQueue();
+          try {
+            const res = await fetch("/review", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                review_id: btn.dataset.id,
+                status: btn.dataset.act,
+                reviewer_id: "dashboard_reviewer",
+                reviewer_notes: `Resolved as ${btn.dataset.act} from VerdictLab dashboard.`,
+              }),
+            });
+            if (!res.ok) {
+              const detail = await res.text();
+              document.getElementById("review-api-note").textContent = `Update failed (HTTP ${res.status}): ${detail.slice(0, 80)}`;
+              return;
+            }
+            document.getElementById("review-api-note").textContent = "Connected to SQLite queue when served via FastAPI";
+            renderReviewQueue();
+          } catch (err) {
+            document.getElementById("review-api-note").textContent = `Network error: ${err.message}`;
+          }
         };
       });
     } catch {
@@ -532,11 +560,20 @@
         document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
       };
     });
-    document.getElementById("theme-toggle").onclick = (e) => {
+    const themeBtn = document.getElementById("theme-toggle");
+    try {
+      const savedTheme = localStorage.getItem("verdictlab_theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.setAttribute("data-theme", savedTheme);
+        themeBtn.textContent = savedTheme === "dark" ? "Light mode" : "Dark mode";
+      }
+    } catch { /* ignore storage restrictions */ }
+    themeBtn.onclick = (e) => {
       const html = document.documentElement;
       const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
       html.setAttribute("data-theme", next);
       e.target.textContent = next === "dark" ? "Light mode" : "Dark mode";
+      try { localStorage.setItem("verdictlab_theme", next); } catch { /* ignore */ }
     };
     ["slider-auto", "slider-rev"].forEach((id) => {
       document.getElementById(id).addEventListener("input", updateThresholdSimulator);

@@ -277,7 +277,6 @@ class EvalOrchestrator:
             all_results_flat.extend(pw_cal + pw_eval_cal + pw_ood_cal + pair_cal + pair_eval + pair_ood)
 
         # ---- Deliberate Failure 3: Calibration Leakage Demo (judge_beta_v2.3) ----
-        beta_adapter = adapters["judge_beta_v2.3"]
         beta_eval_raw = list(raw_pw_eval_map["judge_beta_v2.3"].values())
         leaked_cal = FittedJudgeCalibrator("judge_beta_v2.3", rubric, method="isotonic", binary_method="platt")
         leaked_cal.fit(beta_eval_raw, human_pw, human_bin, allow_leakage_demo=True)

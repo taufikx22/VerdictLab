@@ -7,7 +7,7 @@ import json
 import time
 from collections import defaultdict, deque
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -30,7 +30,7 @@ class EvaluateRequest(BaseModel):
     rubric_version: str = "support_v2"
     eval_mode: EvalMode = EvalMode.POINTWISE
     swap: bool = False
-    target: str = "A"
+    target: Literal["A", "B"] = "A"
 
 
 class BatchEvaluateRequest(BaseModel):
@@ -42,8 +42,8 @@ class BatchEvaluateRequest(BaseModel):
 
 class CalibrateRequest(BaseModel):
     rubric_version: str = "support_v2"
-    calibration_method: str = "auto"
-    binary_calibration: str = "platt"
+    calibration_method: Literal["linear", "moment_match", "isotonic", "auto"] = "auto"
+    binary_calibration: Literal["platt", "temperature"] = "platt"
 
 
 class ReviewResolutionRequest(BaseModel):
@@ -152,11 +152,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Dataset manifest not found.")
         return json.loads(manifest_path.read_text(encoding="utf-8"))
 
+    def _resolve_rubric(version: str):
+        try:
+            return get_rubric(version)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
     @app.post("/evaluate", dependencies=[Depends(_guard)])
     def evaluate_single(req: EvaluateRequest) -> dict[str, Any]:
         if req.judge_id not in sim_configs:
             raise HTTPException(status_code=404, detail=f"Unknown judge_id '{req.judge_id}'.")
-        rubric = get_rubric(req.rubric_version)
+        rubric = _resolve_rubric(req.rubric_version)
         adapter = build_judge_adapter(sim_configs[req.judge_id], cache=cache)
         if req.eval_mode == EvalMode.POINTWISE:
             res = adapter.score(req.item, rubric, target=req.target)
@@ -175,7 +181,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def evaluate_batch(req: BatchEvaluateRequest) -> dict[str, Any]:
         if req.judge_id not in sim_configs:
             raise HTTPException(status_code=404, detail=f"Unknown judge_id '{req.judge_id}'.")
-        rubric = get_rubric(req.rubric_version)
+        rubric = _resolve_rubric(req.rubric_version)
         adapter = build_judge_adapter(sim_configs[req.judge_id], cache=cache)
         results = []
         total_cost = 0.0
@@ -202,7 +208,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/calibrate", dependencies=[Depends(_guard)])
     def trigger_calibrate(req: CalibrateRequest) -> dict[str, Any]:
-        bundle = load_dataset_bundle(cfg.data_dir)
+        _resolve_rubric(req.rubric_version)
+        try:
+            bundle = load_dataset_bundle(cfg.data_dir)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=f"Dataset not found: {exc}") from exc
         orch = EvalOrchestrator(cfg)
         payload = orch.run_full_pipeline(
             bundle,
@@ -263,6 +273,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         return updated.model_dump(mode="json")
 
     @app.get("/audit-logs", dependencies=[Depends(_guard)])

@@ -42,7 +42,18 @@ class OpenAIJudgeAdapter:
         self.timeout_seconds = timeout_seconds
         self.max_retries = max_retries
         self.cache = cache
+        self._owns_client = http_client is None
         self._client = http_client or httpx.Client(timeout=timeout_seconds)
+
+    def close(self) -> None:
+        if self._owns_client:
+            self._client.close()
+
+    def __enter__(self) -> OpenAIJudgeAdapter:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
 
     def _chat_completion(self, system_prompt: str, user_prompt: str) -> tuple[str, int, int, float]:
         headers = {"Content-Type": "application/json"}
@@ -73,6 +84,20 @@ class OpenAIJudgeAdapter:
                 in_tok = int(usage.get("prompt_tokens", 0))
                 out_tok = int(usage.get("completion_tokens", 0))
                 return content, in_tok, out_tok, latency_ms
+            except httpx.HTTPStatusError as exc:
+                last_err = exc
+                status_code = exc.response.status_code
+                # Do not retry non-transient 4xx errors (except 429 rate limits).
+                if 400 <= status_code < 500 and status_code != 429:
+                    raise RuntimeError(
+                        f"OpenAI-compatible judge request rejected with HTTP {status_code}: {exc}"
+                    ) from exc
+                if attempt + 1 < self.max_retries:
+                    retry_after = exc.response.headers.get("Retry-After")
+                    if retry_after and retry_after.isdigit():
+                        time.sleep(min(float(retry_after), 8.0))
+                    else:
+                        backoff_sleep(attempt)
             except (httpx.HTTPError, KeyError, IndexError) as exc:
                 last_err = exc
                 if attempt + 1 < self.max_retries:

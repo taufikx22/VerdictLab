@@ -219,6 +219,7 @@ def load_dataset_bundle(data_dir: Path, labels_file: Path | None = None) -> Data
     # Re-verify split content hashes when unmodified
     cal_hash = hash_collection([{"id": i.id, "v": i.version, "q": i.question} for i in bundle.calibration_items])
     eval_hash = hash_collection([{"id": i.id, "v": i.version, "q": i.question} for i in bundle.evaluation_items])
+    ood_hash = hash_collection([{"id": i.id, "v": i.version, "q": i.question} for i in bundle.ood_items])
     if cal_hash != manifest.calibration_set_hash:
         raise ValueError(
             f"Calibration set hash mismatch: expected {manifest.calibration_set_hash}, got {cal_hash}"
@@ -226,6 +227,10 @@ def load_dataset_bundle(data_dir: Path, labels_file: Path | None = None) -> Data
     if eval_hash != manifest.evaluation_set_hash:
         raise ValueError(
             f"Evaluation set hash mismatch: expected {manifest.evaluation_set_hash}, got {eval_hash}"
+        )
+    if ood_hash != manifest.ood_set_hash:
+        raise ValueError(
+            f"OOD set hash mismatch: expected {manifest.ood_set_hash}, got {ood_hash}"
         )
     return bundle
 

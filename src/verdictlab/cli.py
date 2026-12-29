@@ -128,8 +128,14 @@ def review_list(
     limit: int = typer.Option(20),
 ) -> None:
     """List escalated items waiting in the human review queue."""
+    try:
+        review_status = ReviewStatus(status)
+    except ValueError as exc:
+        valid = ", ".join(s.value for s in ReviewStatus)
+        console.print(f"[red]Invalid status '{status}'.[/red] Expected one of: {valid}")
+        raise typer.Exit(code=2) from exc
     store = AuditStore(db_path)
-    items = store.list_review_items(status=ReviewStatus(status), limit=limit)
+    items = store.list_review_items(status=review_status, limit=limit)
     table = Table(title=f"Human Review Queue ({status}, showing {len(items)})")
     table.add_column("Review ID")
     table.add_column("Item")

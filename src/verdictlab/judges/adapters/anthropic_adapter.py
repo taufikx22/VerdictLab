@@ -41,7 +41,18 @@ class AnthropicJudgeAdapter:
         self.api_key = api_key if api_key is not None else os.getenv("ANTHROPIC_API_KEY", "")
         self.max_retries = max_retries
         self.cache = cache
+        self._owns_client = http_client is None
         self._client = http_client or httpx.Client(timeout=timeout_seconds)
+
+    def close(self) -> None:
+        if self._owns_client:
+            self._client.close()
+
+    def __enter__(self) -> AnthropicJudgeAdapter:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
 
     def _messages(self, system_prompt: str, user_prompt: str) -> tuple[str, int, int, float]:
         if not self.api_key:
@@ -73,6 +84,20 @@ class AnthropicJudgeAdapter:
                 in_tok = int(usage.get("input_tokens", 0))
                 out_tok = int(usage.get("output_tokens", 0))
                 return content, in_tok, out_tok, latency_ms
+            except httpx.HTTPStatusError as exc:
+                last_err = exc
+                status_code = exc.response.status_code
+                # Do not retry non-transient 4xx errors (except 429 rate limits).
+                if 400 <= status_code < 500 and status_code != 429:
+                    raise RuntimeError(
+                        f"Anthropic judge request rejected with HTTP {status_code}: {exc}"
+                    ) from exc
+                if attempt + 1 < self.max_retries:
+                    retry_after = exc.response.headers.get("Retry-After")
+                    if retry_after and retry_after.isdigit():
+                        time.sleep(min(float(retry_after), 8.0))
+                    else:
+                        backoff_sleep(attempt)
             except (httpx.HTTPError, KeyError, IndexError) as exc:
                 last_err = exc
                 if attempt + 1 < self.max_retries:
